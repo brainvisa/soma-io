@@ -259,7 +259,7 @@ if (SOMA_DICOM_JPEG2000_SUPPORT)
       Dicom/DcmtkJpeg2000/JasperIO.cc
     )
   else ( JASPER_FOUND )
-    if ( OPENJPEG_FOUND )
+    if ( OpenJPEG_FOUND )
       include_directories( ${OPENJPEG_INCLUDE_DIRS} )
       set ( _headers
         ${_headers}
@@ -269,8 +269,8 @@ if (SOMA_DICOM_JPEG2000_SUPPORT)
         ${_sources}
         Dicom/DcmtkJpeg2000/OpenJpegIO.cc
       )
-    endif ( OPENJPEG_FOUND )
-  endif ( JASPER_FOUND )
+    endif ()
+  endif ()
 endif()
 
 add_definitions( -DSOMA_IO_DICOM )
@@ -295,10 +295,10 @@ if (SOMA_DICOM_JPEG2000_SUPPORT)
     if ( JASPER_FOUND )
       set( SOMADICOM_LIBRARIES_ADDITIONAL ${JASPER_LIBRARIES} )
     else( JASPER_FOUND )
-      if( OPENJPEG_FOUND )
+      if( OpenJPEG_FOUND )
         set( SOMADICOM_LIBRARIES_ADDITIONAL ${OPENJPEG_LIBRARIES} )
-      endif( OPENJPEG_FOUND )
-    endif( JASPER_FOUND )
+      endif()
+    endif()
 endif()
 
 # For DICOM version < 3.6, dcmimage.so depends on PNG and TIFF libraries
