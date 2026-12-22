@@ -78,7 +78,9 @@ namespace carto
     ///	load a specific plugin file (in Python format)
     static void loadPluginFile( const std::string & file, 
                                 const std::string & version = "", 
-			        int verboseLevel = 0 );
+                                int verboseLevel = 0 );
+    static void loadPluginDir( const std::string & dir, int verboseLevel = 0,
+                               bool forcereload = false );
     struct PluginFile
     {
       PluginFile( const std::string & file, const std::string & ver = "" );
@@ -95,6 +97,8 @@ namespace carto
         provided here, libs in the plugin file are loaded as is.
      */
     static std::list<PluginFile> & pluginFiles();
+    static std::list<std::string> & pluginsPath();
+    static bool isLoaded( const std::string & filename );
   };
 
 }
