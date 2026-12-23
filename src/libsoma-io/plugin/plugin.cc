@@ -37,7 +37,10 @@
 //--- cartobase --------------------------------------------------------------
 #include <cartobase/plugin/plugin.h>
 #include <cartobase/stream/fileutil.h>
+#include <cartobase/config/paths.h>
+#include <cartobase/stream/directory.h>
 #include <cartobase/config/verbose.h>
+#include <cartobase/config/version.h>
 #include <cartobase/thread/mutex.h>
 //--- system -----------------------------------------------------------------
 #include <iostream>
@@ -278,6 +281,7 @@ namespace
     PluginLoader_PrivateStatic() : loaded( false ) {}
 
     bool loaded;
+    set<string> loadedLibs;
   };
 
   PluginLoader_PrivateStatic & pluginLoaderStatic()
@@ -308,8 +312,10 @@ void PluginLoader::load( int verbose, bool forcereload )
     verbose = carto::debugMessageLevel;
   list<PluginFile>		& plugins = pluginFiles();
   list<PluginFile>::iterator	ip;
-  for( ip=plugins.begin(); ip!=plugins.end(); ++ip ) {
-    if( !ip->loaded || forcereload ) {
+  for( ip=plugins.begin(); ip!=plugins.end(); ++ip )
+  {
+    if( !ip->loaded || forcereload )
+    {
       if( verbose > 1 )
         cout << "PLUGINLOADER:: loading plugin file " << ip->filename << endl;
       loadPluginFile( ip->filename, ip->version, verbose );
@@ -318,6 +324,10 @@ void PluginLoader::load( int verbose, bool forcereload )
       //  cout << "plugin file " << ip->filename << " loaded" << endl;
     }
   }
+
+  for( auto dirname : pluginsPath() )
+    loadPluginDir( dirname, verbose );
+
   _pluginMutex.unlock();
 }
 
@@ -362,4 +372,58 @@ void PluginLoader::loadPluginFile( const std::string & p,
     {
       // cerr << "-coulnd't read\n";
     }
+}
+
+
+void PluginLoader::loadPluginDir( const std::string & dirname,
+                                  int verboseLevel, bool forcereload )
+{
+  Directory dir( dirname );
+  set<string> files = dir.files();
+  if( verboseLevel > 1 )
+    cout << "PLUGINLOADER:: loading plugin dir " << dirname << endl;
+
+  for( auto fname : files )
+  {
+    char * realc = realpath( ( dirname + FileUtil::separator()
+                               + fname ).c_str(), 0 );
+    if( !realc )
+      continue;
+    string real( realc );
+    free( realc );
+
+    if( forcereload || !isLoaded( real ) )
+    {
+      try
+      {
+        loadlib( real, "", verbose );
+        pluginLoaderStatic().loadedLibs.insert( real );
+      }
+      catch( exception & e )
+      {
+      }
+    }
+  }
+}
+
+
+bool PluginLoader::isLoaded( const string & filename )
+{
+  return pluginLoaderStatic().loadedLibs.find( filename )
+    != pluginLoaderStatic().loadedLibs.end();
+}
+
+
+list<string> & PluginLoader::pluginsPath()
+{
+  static list<string> paths;
+
+  if( paths.empty() )
+  {
+    string p = Paths::installRoot() + FileUtil::separator() + "lib"
+      + FileUtil::separator() + "soma-io-" + cartobaseVersionString();
+    paths.push_back( p );
+  }
+
+  return paths;
 }
